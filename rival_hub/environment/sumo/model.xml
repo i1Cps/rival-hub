@@ -1,0 +1,682 @@
+<mujoco model="humanoid">
+  <compiler inertiafromgeom="true"/>
+  <option timestep="0.005" solver="Newton" integrator="implicitfast"/>
+  <statistic center="0 0 15.1" extent="10.0" meansize="0.04"/>
+
+  <visual>
+    <headlight diffuse="0.13 0.12 0.13" ambient="0.17 0.16 0.17" specular="0 0 0"/>
+    <rgba force="1 0 0 1" haze="0.15 0.25 0.35 1" fog="0.61 0.58 0.53 1" rangefinder="1 1 1 0.07"/>
+    <global azimuth="135" elevation="-25" offwidth="1920" offheight="1080"/>
+    <map force="0.005" fogstart="0.75" fogend="3.2"/>
+    <scale forcewidth="0.25" contactwidth="0.4" contactheight="0.15" framelength="5.0" framewidth="0.3"/>
+    <quality shadowsize="8192"/>
+  </visual>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.57 0.54 0.50" rgb2="0.64 0.60 0.55" width="800" height="800"/>
+    <texture name="grey_squares" builtin="checker" height="800" width="800" rgb1="0.46 0.43 0.39" rgb2="0.46 0.43 0.39" type="2d" mark="edge" markrgb="0.46 0.43 0.39"/>
+    <material name="floor" reflectance="0" texrepeat="1 1" texuniform="true" texture="grey_squares"/>
+    <material name="red_humanoid_body_material" rgba="0.72 0.20 0.24 1" specular="0.42" shininess="0.38"/>
+    <material name="blue_humanoid_body_material" rgba="0.18 0.40 0.71 1" specular="0.42" shininess="0.38"/>
+    <texture name="sumo_markings" type="2d" file="arena_markings.png"/>
+    <material name="clay_surface" texture="sumo_markings" texrepeat="1 1" texuniform="false" rgba="1 1 1 1" specular="0.15" shininess="0.18"/>
+  </asset>
+
+  <default>
+    <default class="visual">
+      <geom group="2" density="0" contype="0" conaffinity="0"/>
+    </default>
+    <motor ctrlrange="-1 1" ctrllimited="true"/>
+    <default class="humanoid">
+      <geom type="capsule" condim="1" friction=".7" solimp=".9 .99 .003" solref=".015 1" group="1"/>
+      <default class="thigh">
+        <geom size=".06"/>
+      </default>
+      <default class="shin">
+        <geom fromto="0 0 0 0 0 -.3" size=".049"/>
+      </default>
+      <default class="foot">
+        <geom size=".027"/>
+        <default class="foot1">
+          <geom fromto="-.07 -.01 0 .14 -.03 0"/>
+        </default>
+        <default class="foot2">
+          <geom fromto="-.07 .01 0 .14  .03 0"/>
+        </default>
+      </default>
+      <default class="arm_upper">
+        <geom size=".04"/>
+      </default>
+      <default class="arm_lower">
+        <geom size=".031"/>
+      </default>
+      <default class="hand">
+        <geom type="sphere" size=".04"/>
+      </default>
+      <joint type="hinge" damping=".2" stiffness="1" armature=".01" limited="true" solimplimit="0 .99 .01"/>
+      <default class="joint_big">
+        <joint damping="5" stiffness="10"/>
+        <default class="hip_x">
+          <joint range="-30 10"/>
+        </default>
+        <default class="hip_z">
+          <joint range="-60 35"/>
+        </default>
+        <default class="hip_y">
+          <joint axis="0 1 0" range="-150 20"/>
+        </default>
+        <default class="joint_big_stiff">
+          <joint stiffness="20"/>
+        </default>
+      </default>
+      <default class="knee">
+        <joint pos="0 0 .02" axis="0 -1 0" range="-160 2"/>
+      </default>
+      <default class="ankle">
+        <joint range="-50 50"/>
+        <default class="ankle_y">
+          <joint pos="0 0 .08" axis="0 1 0" stiffness="6"/>
+        </default>
+        <default class="ankle_x">
+          <joint pos="0 0 .04" stiffness="3"/>
+        </default>
+      </default>
+      <default class="shoulder">
+        <joint range="-85 60"/>
+      </default>
+      <default class="elbow">
+        <joint range="-100 50" stiffness="0"/>
+      </default>
+    </default>
+  </default>
+
+  <worldbody>
+    <light name="warm_key" type="directional" pos="-3.5 -3.2 22" dir="3.5 3.2 -7" diffuse="0.83 0.68 0.49" specular="0.24 0.18 0.13"/>
+    <light name="soft_fill" type="directional" pos="3 2.5 18" dir="-3 -2.5 -3" diffuse="0.22 0.23 0.32" specular="0 0 0" castshadow="false"/>
+    <light name="cool_rim" type="directional" pos="-2 5 19" dir="2 -5 -4" diffuse="0.37 0.49 0.73" specular="0.33 0.42 0.71" castshadow="false"/>
+    <geom name="floor" pos="0 0 0" size="50 50 0.110" friction="1 0.5 0.5" type="plane" material="floor"/>
+    <geom name="sumo_arena" type="cylinder" pos="0 0 14.9" size="2 0.1" friction="1 0.5 0.5" material="clay_surface"/>
+    <site name="sumo_arena_center" pos="0 0 15" size="0.001" rgba="0 0 0 0"/>
+    <camera name="default" mode="fixed" pos="0 -8 21" xyaxes="1 0 0 0 0.6 0.8" fovy="45"/>
+
+    <!-- Red humanoid -->
+    <body name="red_humanoid" childclass="humanoid" pos="-1 0 16.282">
+      <site name="red_humanoid_imu" quat="1.0 0.0 0.0 0.0" pos="0.0 0.0 0.0" />
+      <camera name="red_humanoid_camera" mode="trackcom" pos="-3.022 0.677 0.067" xyaxes="-0.207 -0.978 -0.000 0.171 -0.036 0.985"/>
+      <site name="red_humanoid" size="0.01" pos="0 0 0"/>
+
+      <freejoint name="red_humanoid_root"/>
+      <geom name="red_humanoid_torso" fromto="0 -.07 0 0 .07 0" size=".07" material="red_humanoid_body_material"/>
+      <geom name="red_humanoid_uwaist" fromto="-.01 -.06 -.12 -.01 .06 -.12" size=".06" material="red_humanoid_body_material"/>
+      <body name="red_humanoid_head" pos="0 0 .19">
+        <geom name="red_humanoid_head" type="sphere" size=".09" material="red_humanoid_body_material"/>
+        <!-- Two 360-degree lidar rings at eye height. -->
+        <site name="red_humanoid_ray_r0_c0" pos="0 0 0" zaxis="0.99026807 0.00000000 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c1" pos="0 0 0" zaxis="0.97124035 0.19319172 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c2" pos="0 0 0" zaxis="0.91488840 0.37895918 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c3" pos="0 0 0" zaxis="0.82337781 0.55016346 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c4" pos="0 0 0" zaxis="0.70022527 0.70022527 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c5" pos="0 0 0" zaxis="0.55016346 0.82337781 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c6" pos="0 0 0" zaxis="0.37895918 0.91488840 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c7" pos="0 0 0" zaxis="0.19319172 0.97124035 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c8" pos="0 0 0" zaxis="0.00000000 0.99026807 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c9" pos="0 0 0" zaxis="-0.19319172 0.97124035 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c10" pos="0 0 0" zaxis="-0.37895918 0.91488840 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c11" pos="0 0 0" zaxis="-0.55016346 0.82337781 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c12" pos="0 0 0" zaxis="-0.70022527 0.70022527 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c13" pos="0 0 0" zaxis="-0.82337781 0.55016346 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c14" pos="0 0 0" zaxis="-0.91488840 0.37895918 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c15" pos="0 0 0" zaxis="-0.97124035 0.19319172 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c16" pos="0 0 0" zaxis="-0.99026807 0.00000000 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c17" pos="0 0 0" zaxis="-0.97124035 -0.19319172 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c18" pos="0 0 0" zaxis="-0.91488840 -0.37895918 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c19" pos="0 0 0" zaxis="-0.82337781 -0.55016346 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c20" pos="0 0 0" zaxis="-0.70022527 -0.70022527 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c21" pos="0 0 0" zaxis="-0.55016346 -0.82337781 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c22" pos="0 0 0" zaxis="-0.37895918 -0.91488840 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c23" pos="0 0 0" zaxis="-0.19319172 -0.97124035 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c24" pos="0 0 0" zaxis="-0.00000000 -0.99026807 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c25" pos="0 0 0" zaxis="0.19319172 -0.97124035 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c26" pos="0 0 0" zaxis="0.37895918 -0.91488840 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c27" pos="0 0 0" zaxis="0.55016346 -0.82337781 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c28" pos="0 0 0" zaxis="0.70022527 -0.70022527 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c29" pos="0 0 0" zaxis="0.82337781 -0.55016346 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c30" pos="0 0 0" zaxis="0.91488840 -0.37895918 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r0_c31" pos="0 0 0" zaxis="0.97124035 -0.19319172 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c0" pos="0 0 0" zaxis="0.76604444 0.00000000 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c1" pos="0 0 0" zaxis="0.75132511 0.14944786 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c2" pos="0 0 0" zaxis="0.70773278 0.29315252 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c3" pos="0 0 0" zaxis="0.63694268 0.42559149 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c4" pos="0 0 0" zaxis="0.54167522 0.54167522 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c5" pos="0 0 0" zaxis="0.42559149 0.63694268 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c6" pos="0 0 0" zaxis="0.29315252 0.70773278 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c7" pos="0 0 0" zaxis="0.14944786 0.75132511 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c8" pos="0 0 0" zaxis="0.00000000 0.76604444 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c9" pos="0 0 0" zaxis="-0.14944786 0.75132511 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c10" pos="0 0 0" zaxis="-0.29315252 0.70773278 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c11" pos="0 0 0" zaxis="-0.42559149 0.63694268 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c12" pos="0 0 0" zaxis="-0.54167522 0.54167522 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c13" pos="0 0 0" zaxis="-0.63694268 0.42559149 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c14" pos="0 0 0" zaxis="-0.70773278 0.29315252 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c15" pos="0 0 0" zaxis="-0.75132511 0.14944786 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c16" pos="0 0 0" zaxis="-0.76604444 0.00000000 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c17" pos="0 0 0" zaxis="-0.75132511 -0.14944786 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c18" pos="0 0 0" zaxis="-0.70773278 -0.29315252 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c19" pos="0 0 0" zaxis="-0.63694268 -0.42559149 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c20" pos="0 0 0" zaxis="-0.54167522 -0.54167522 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c21" pos="0 0 0" zaxis="-0.42559149 -0.63694268 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c22" pos="0 0 0" zaxis="-0.29315252 -0.70773278 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c23" pos="0 0 0" zaxis="-0.14944786 -0.75132511 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c24" pos="0 0 0" zaxis="-0.00000000 -0.76604444 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c25" pos="0 0 0" zaxis="0.14944786 -0.75132511 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c26" pos="0 0 0" zaxis="0.29315252 -0.70773278 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c27" pos="0 0 0" zaxis="0.42559149 -0.63694268 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c28" pos="0 0 0" zaxis="0.54167522 -0.54167522 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c29" pos="0 0 0" zaxis="0.63694268 -0.42559149 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c30" pos="0 0 0" zaxis="0.70773278 -0.29315252 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="red_humanoid_ray_r1_c31" pos="0 0 0" zaxis="0.75132511 -0.14944786 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <camera name="red_humanoid_egocentric" pos=".09 0 0" xyaxes="0 -1 0 .1 0 1" fovy="80"/>
+      </body>
+      <body name="red_humanoid_lwaist" pos="-.01 0 -.26">
+        <geom name="red_humanoid_lwaist" fromto="0 -.06 0 0 .06 0" size=".06" material="red_humanoid_body_material"/>
+        <joint name="red_humanoid_abdomen_z" pos="0 0 .065" axis="0 0 1" range="-45 45" class="joint_big_stiff"/>
+        <joint name="red_humanoid_abdomen_y" pos="0 0 .065" axis="0 1 0" range="-75 30" class="joint_big"/>
+        <body name="red_humanoid_pelvis" pos="0 0 -.165">
+          <joint name="red_humanoid_abdomen_x" pos="0 0 .1" axis="1 0 0" range="-35 35" class="joint_big"/>
+          <geom name="red_humanoid_butt" fromto="-.02 -.07 0 -.02 .07 0" size=".09" material="red_humanoid_body_material"/>
+          <body name="red_humanoid_right_thigh" pos="0 -.1 -.04">
+            <joint name="red_humanoid_right_hip_x" axis="1 0 0" class="hip_x"/>
+            <joint name="red_humanoid_right_hip_z" axis="0 0 1" class="hip_z"/>
+            <joint name="red_humanoid_right_hip_y" class="hip_y"/>
+            <geom name="red_humanoid_right_thigh" fromto="0 0 0 0 .01 -.34" class="thigh" material="red_humanoid_body_material"/>
+            <body name="red_humanoid_right_shin" pos="0 .01 -.4">
+              <joint name="red_humanoid_right_knee" class="knee"/>
+              <geom name="red_humanoid_right_shin" class="shin" material="red_humanoid_body_material"/>
+              <body name="red_humanoid_right_foot" pos="0 0 -.39">
+                <joint name="red_humanoid_right_ankle_y" class="ankle_y"/>
+                <joint name="red_humanoid_right_ankle_x" class="ankle_x" axis="1 0 .5"/>
+                <geom name="red_humanoid_right_foot1" class="foot1" material="red_humanoid_body_material"/>
+                <geom name="red_humanoid_right_foot2" class="foot2" material="red_humanoid_body_material"/>
+              </body>
+            </body>
+          </body>
+          <body name="red_humanoid_left_thigh" pos="0 .1 -.04">
+            <joint name="red_humanoid_left_hip_x" axis="-1 0 0" class="hip_x"/>
+            <joint name="red_humanoid_left_hip_z" axis="0 0 -1" class="hip_z"/>
+            <joint name="red_humanoid_left_hip_y" class="hip_y"/>
+            <geom name="red_humanoid_left_thigh" fromto="0 0 0 0 -.01 -.34" class="thigh" material="red_humanoid_body_material"/>
+            <body name="red_humanoid_left_shin" pos="0 -.01 -.4">
+              <joint name="red_humanoid_left_knee" class="knee"/>
+              <geom name="red_humanoid_left_shin" fromto="0 0 0 0 0 -.3" class="shin" material="red_humanoid_body_material"/>
+              <body name="red_humanoid_left_foot" pos="0 0 -.39">
+                <joint name="red_humanoid_left_ankle_y" class="ankle_y"/>
+                <joint name="red_humanoid_left_ankle_x" class="ankle_x" axis="-1 0 -.5"/>
+                <geom name="red_humanoid_left_foot1" class="foot1" material="red_humanoid_body_material"/>
+                <geom name="red_humanoid_left_foot2" class="foot2" material="red_humanoid_body_material"/>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="red_humanoid_right_upper_arm" pos="0 -.17 .06">
+        <joint name="red_humanoid_right_shoulder1" axis="2 1 1" class="shoulder"/>
+        <joint name="red_humanoid_right_shoulder2" axis="0 -1 1" class="shoulder"/>
+        <geom name="red_humanoid_right_uarm" fromto="0 0 0 .16 -.16 -.16" class="arm_upper" material="red_humanoid_body_material"/>
+        <body name="red_humanoid_right_lower_arm" pos=".18 -.18 -.18">
+          <joint name="red_humanoid_right_elbow" axis="0 -1 1" class="elbow"/>
+          <geom name="red_humanoid_right_larm" fromto=".01 .01 .01 .17 .17 .17" class="arm_lower" material="red_humanoid_body_material"/>
+          <body name="red_humanoid_right_hand" pos=".18 .18 .18">
+            <geom name="red_humanoid_right_hand" zaxis="1 1 1" class="hand" material="red_humanoid_body_material"/>
+          </body>
+        </body>
+      </body>
+      <body name="red_humanoid_left_upper_arm" pos="0 .17 .06">
+        <joint name="red_humanoid_left_shoulder1" axis="-2 1 -1" class="shoulder"/>
+        <joint name="red_humanoid_left_shoulder2" axis="0 -1 -1" class="shoulder"/>
+        <geom name="red_humanoid_left_uarm" fromto="0 0 0 .16 .16 -.16" class="arm_upper" material="red_humanoid_body_material"/>
+        <body name="red_humanoid_left_lower_arm" pos=".18 .18 -.18">
+          <joint name="red_humanoid_left_elbow" axis="0 -1 -1" class="elbow"/>
+          <geom name="red_humanoid_left_larm" fromto=".01 -.01 .01 .17 -.17 .17" class="arm_lower" material="red_humanoid_body_material"/>
+          <body name="red_humanoid_left_hand" pos=".18 -.18 .18">
+            <geom name="red_humanoid_left_hand" zaxis="1 -1 1" class="hand" material="red_humanoid_body_material"/>
+          </body>
+        </body>
+      </body>
+    </body>
+
+    <!-- Blue humanoid -->
+    <body name="blue_humanoid" childclass="humanoid" pos="1 0 16.282">
+      <site name="blue_humanoid_imu" quat="1.0 0.0 0.0 0.0" pos="0.0 0.0 0.0" />
+      <camera name="blue_humanoid_camera" mode="trackcom" pos="-3.022 0.677 0.067" xyaxes="-0.207 -0.978 -0.000 0.171 -0.036 0.985"/>
+      <site name="blue_humanoid" size="0.01" pos="0 0 0"/>
+
+      <freejoint name="blue_humanoid_root"/>
+      <geom name="blue_humanoid_torso" fromto="0 -.07 0 0 .07 0" size=".07" material="blue_humanoid_body_material"/>
+      <geom name="blue_humanoid_uwaist" fromto="-.01 -.06 -.12 -.01 .06 -.12" size=".06" material="blue_humanoid_body_material"/>
+      <body name="blue_humanoid_head" pos="0 0 .19">
+        <geom name="blue_humanoid_head" type="sphere" size=".09" material="blue_humanoid_body_material"/>
+        <!-- Two 360-degree lidar rings at eye height. -->
+        <site name="blue_humanoid_ray_r0_c0" pos="0 0 0" zaxis="0.99026807 0.00000000 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c1" pos="0 0 0" zaxis="0.97124035 0.19319172 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c2" pos="0 0 0" zaxis="0.91488840 0.37895918 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c3" pos="0 0 0" zaxis="0.82337781 0.55016346 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c4" pos="0 0 0" zaxis="0.70022527 0.70022527 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c5" pos="0 0 0" zaxis="0.55016346 0.82337781 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c6" pos="0 0 0" zaxis="0.37895918 0.91488840 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c7" pos="0 0 0" zaxis="0.19319172 0.97124035 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c8" pos="0 0 0" zaxis="0.00000000 0.99026807 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c9" pos="0 0 0" zaxis="-0.19319172 0.97124035 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c10" pos="0 0 0" zaxis="-0.37895918 0.91488840 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c11" pos="0 0 0" zaxis="-0.55016346 0.82337781 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c12" pos="0 0 0" zaxis="-0.70022527 0.70022527 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c13" pos="0 0 0" zaxis="-0.82337781 0.55016346 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c14" pos="0 0 0" zaxis="-0.91488840 0.37895918 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c15" pos="0 0 0" zaxis="-0.97124035 0.19319172 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c16" pos="0 0 0" zaxis="-0.99026807 0.00000000 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c17" pos="0 0 0" zaxis="-0.97124035 -0.19319172 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c18" pos="0 0 0" zaxis="-0.91488840 -0.37895918 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c19" pos="0 0 0" zaxis="-0.82337781 -0.55016346 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c20" pos="0 0 0" zaxis="-0.70022527 -0.70022527 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c21" pos="0 0 0" zaxis="-0.55016346 -0.82337781 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c22" pos="0 0 0" zaxis="-0.37895918 -0.91488840 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c23" pos="0 0 0" zaxis="-0.19319172 -0.97124035 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c24" pos="0 0 0" zaxis="-0.00000000 -0.99026807 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c25" pos="0 0 0" zaxis="0.19319172 -0.97124035 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c26" pos="0 0 0" zaxis="0.37895918 -0.91488840 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c27" pos="0 0 0" zaxis="0.55016346 -0.82337781 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c28" pos="0 0 0" zaxis="0.70022527 -0.70022527 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c29" pos="0 0 0" zaxis="0.82337781 -0.55016346 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c30" pos="0 0 0" zaxis="0.91488840 -0.37895918 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r0_c31" pos="0 0 0" zaxis="0.97124035 -0.19319172 -0.13917310" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c0" pos="0 0 0" zaxis="0.76604444 0.00000000 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c1" pos="0 0 0" zaxis="0.75132511 0.14944786 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c2" pos="0 0 0" zaxis="0.70773278 0.29315252 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c3" pos="0 0 0" zaxis="0.63694268 0.42559149 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c4" pos="0 0 0" zaxis="0.54167522 0.54167522 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c5" pos="0 0 0" zaxis="0.42559149 0.63694268 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c6" pos="0 0 0" zaxis="0.29315252 0.70773278 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c7" pos="0 0 0" zaxis="0.14944786 0.75132511 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c8" pos="0 0 0" zaxis="0.00000000 0.76604444 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c9" pos="0 0 0" zaxis="-0.14944786 0.75132511 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c10" pos="0 0 0" zaxis="-0.29315252 0.70773278 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c11" pos="0 0 0" zaxis="-0.42559149 0.63694268 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c12" pos="0 0 0" zaxis="-0.54167522 0.54167522 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c13" pos="0 0 0" zaxis="-0.63694268 0.42559149 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c14" pos="0 0 0" zaxis="-0.70773278 0.29315252 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c15" pos="0 0 0" zaxis="-0.75132511 0.14944786 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c16" pos="0 0 0" zaxis="-0.76604444 0.00000000 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c17" pos="0 0 0" zaxis="-0.75132511 -0.14944786 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c18" pos="0 0 0" zaxis="-0.70773278 -0.29315252 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c19" pos="0 0 0" zaxis="-0.63694268 -0.42559149 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c20" pos="0 0 0" zaxis="-0.54167522 -0.54167522 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c21" pos="0 0 0" zaxis="-0.42559149 -0.63694268 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c22" pos="0 0 0" zaxis="-0.29315252 -0.70773278 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c23" pos="0 0 0" zaxis="-0.14944786 -0.75132511 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c24" pos="0 0 0" zaxis="-0.00000000 -0.76604444 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c25" pos="0 0 0" zaxis="0.14944786 -0.75132511 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c26" pos="0 0 0" zaxis="0.29315252 -0.70773278 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c27" pos="0 0 0" zaxis="0.42559149 -0.63694268 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c28" pos="0 0 0" zaxis="0.54167522 -0.54167522 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c29" pos="0 0 0" zaxis="0.63694268 -0.42559149 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c30" pos="0 0 0" zaxis="0.70773278 -0.29315252 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <site name="blue_humanoid_ray_r1_c31" pos="0 0 0" zaxis="0.75132511 -0.14944786 -0.64278761" size="0.003" rgba="1 1 0 0.10"/>
+        <camera name="blue_humanoid_egocentric" pos=".09 0 0" xyaxes="0 -1 0 .1 0 1" fovy="80"/>
+      </body>
+      <body name="blue_humanoid_lwaist" pos="-.01 0 -.26">
+        <geom name="blue_humanoid_lwaist" fromto="0 -.06 0 0 .06 0" size=".06" material="blue_humanoid_body_material"/>
+        <joint name="blue_humanoid_abdomen_z" pos="0 0 .065" axis="0 0 1" range="-45 45" class="joint_big_stiff"/>
+        <joint name="blue_humanoid_abdomen_y" pos="0 0 .065" axis="0 1 0" range="-75 30" class="joint_big"/>
+        <body name="blue_humanoid_pelvis" pos="0 0 -.165">
+          <joint name="blue_humanoid_abdomen_x" pos="0 0 .1" axis="1 0 0" range="-35 35" class="joint_big"/>
+          <geom name="blue_humanoid_butt" fromto="-.02 -.07 0 -.02 .07 0" size=".09" material="blue_humanoid_body_material"/>
+          <body name="blue_humanoid_right_thigh" pos="0 -.1 -.04">
+            <joint name="blue_humanoid_right_hip_x" axis="1 0 0" class="hip_x"/>
+            <joint name="blue_humanoid_right_hip_z" axis="0 0 1" class="hip_z"/>
+            <joint name="blue_humanoid_right_hip_y" class="hip_y"/>
+            <geom name="blue_humanoid_right_thigh" fromto="0 0 0 0 .01 -.34" class="thigh" material="blue_humanoid_body_material"/>
+            <body name="blue_humanoid_right_shin" pos="0 .01 -.4">
+              <joint name="blue_humanoid_right_knee" class="knee"/>
+              <geom name="blue_humanoid_right_shin" class="shin" material="blue_humanoid_body_material"/>
+              <body name="blue_humanoid_right_foot" pos="0 0 -.39">
+                <joint name="blue_humanoid_right_ankle_y" class="ankle_y"/>
+                <joint name="blue_humanoid_right_ankle_x" class="ankle_x" axis="1 0 .5"/>
+                <geom name="blue_humanoid_right_foot1" class="foot1" material="blue_humanoid_body_material"/>
+                <geom name="blue_humanoid_right_foot2" class="foot2" material="blue_humanoid_body_material"/>
+              </body>
+            </body>
+          </body>
+          <body name="blue_humanoid_left_thigh" pos="0 .1 -.04">
+            <joint name="blue_humanoid_left_hip_x" axis="-1 0 0" class="hip_x"/>
+            <joint name="blue_humanoid_left_hip_z" axis="0 0 -1" class="hip_z"/>
+            <joint name="blue_humanoid_left_hip_y" class="hip_y"/>
+            <geom name="blue_humanoid_left_thigh" fromto="0 0 0 0 -.01 -.34" class="thigh" material="blue_humanoid_body_material"/>
+            <body name="blue_humanoid_left_shin" pos="0 -.01 -.4">
+              <joint name="blue_humanoid_left_knee" class="knee"/>
+              <geom name="blue_humanoid_left_shin" fromto="0 0 0 0 0 -.3" class="shin" material="blue_humanoid_body_material"/>
+              <body name="blue_humanoid_left_foot" pos="0 0 -.39">
+                <joint name="blue_humanoid_left_ankle_y" class="ankle_y"/>
+                <joint name="blue_humanoid_left_ankle_x" class="ankle_x" axis="-1 0 -.5"/>
+                <geom name="blue_humanoid_left_foot1" class="foot1" material="blue_humanoid_body_material"/>
+                <geom name="blue_humanoid_left_foot2" class="foot2" material="blue_humanoid_body_material"/>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="blue_humanoid_right_upper_arm" pos="0 -.17 .06">
+        <joint name="blue_humanoid_right_shoulder1" axis="2 1 1" class="shoulder"/>
+        <joint name="blue_humanoid_right_shoulder2" axis="0 -1 1" class="shoulder"/>
+        <geom name="blue_humanoid_right_uarm" fromto="0 0 0 .16 -.16 -.16" class="arm_upper" material="blue_humanoid_body_material"/>
+        <body name="blue_humanoid_right_lower_arm" pos=".18 -.18 -.18">
+          <joint name="blue_humanoid_right_elbow" axis="0 -1 1" class="elbow"/>
+          <geom name="blue_humanoid_right_larm" fromto=".01 .01 .01 .17 .17 .17" class="arm_lower" material="blue_humanoid_body_material"/>
+          <body name="blue_humanoid_right_hand" pos=".18 .18 .18">
+            <geom name="blue_humanoid_right_hand" zaxis="1 1 1" class="hand" material="blue_humanoid_body_material"/>
+          </body>
+        </body>
+      </body>
+      <body name="blue_humanoid_left_upper_arm" pos="0 .17 .06">
+        <joint name="blue_humanoid_left_shoulder1" axis="-2 1 -1" class="shoulder"/>
+        <joint name="blue_humanoid_left_shoulder2" axis="0 -1 -1" class="shoulder"/>
+        <geom name="blue_humanoid_left_uarm" fromto="0 0 0 .16 .16 -.16" class="arm_upper" material="blue_humanoid_body_material"/>
+        <body name="blue_humanoid_left_lower_arm" pos=".18 .18 -.18">
+          <joint name="blue_humanoid_left_elbow" axis="0 -1 -1" class="elbow"/>
+          <geom name="blue_humanoid_left_larm" fromto=".01 -.01 .01 .17 -.17 .17" class="arm_lower" material="blue_humanoid_body_material"/>
+          <body name="blue_humanoid_left_hand" pos=".18 -.18 .18">
+            <geom name="blue_humanoid_left_hand" zaxis="1 -1 1" class="hand" material="blue_humanoid_body_material"/>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <sensor>
+
+    <contact name="humanoid_contact" subtree1="red_humanoid" subtree2="blue_humanoid" num="1" data="found"/>
+
+    <!-- Blue humanoid sensors -->
+    <gyro name="red_humanoid_local_angular_velocity" site="red_humanoid_imu" noise="0.01" />
+    <accelerometer name="red_humanoid_accelerometer" site="red_humanoid_imu" noise="0.01" />
+    <velocimeter name="red_humanoid_local_linear_velocity" site="red_humanoid_imu" />
+    <frameangvel name="red_humanoid_global_angular_velocity" objtype="site" objname="red_humanoid_imu" />
+    <framelinvel name="red_humanoid_global_linear_velocity" objtype="body" objname="red_humanoid" />
+    <framezaxis name="red_humanoid_world_up_local" objtype="xbody" objname="world" reftype="site" refname="red_humanoid_imu"/>
+    <framepos name="red_humanoid_center_relative_position" objtype="site" objname="sumo_arena_center" reftype="site" refname="red_humanoid_imu"/>
+    <framepos name="red_humanoid_opponent_relative_position" objtype="site" objname="blue_humanoid_imu" reftype="site" refname="red_humanoid_imu"/>
+    <contact name="red_humanoid_arena_contact" subtree1="red_humanoid" geom2="sumo_arena" num="1" data="found"/>
+    <contact name="red_humanoid_left_foot_floor_contact" body1="red_humanoid_left_foot" geom2="sumo_arena" reduce="mindist" num="1" data="found"/>
+    <contact name="red_humanoid_right_foot_floor_contact" body1="red_humanoid_right_foot" geom2="sumo_arena" reduce="mindist" num="1" data="found"/>
+    <contact name="red_humanoid_left_hand_opponent_contact" geom1="red_humanoid_left_hand" subtree2="blue_humanoid" num="1" data="found"/>
+    <contact name="red_humanoid_right_hand_opponent_contact" geom1="red_humanoid_right_hand" subtree2="blue_humanoid" num="1" data="found"/>
+
+    <contact name="red_humanoid_torso_contact_force" geom1="red_humanoid_torso" reduce="netforce" num="1" data="force"/>
+    <contact name="red_humanoid_head_contact_force" geom1="red_humanoid_head" reduce="netforce" num="1" data="force"/>
+    <contact name="red_humanoid_uwaist_contact_force" geom1="red_humanoid_uwaist" reduce="netforce" num="1" data="force"/>
+    <contact name="red_humanoid_lwaist_contact_force" geom1="red_humanoid_lwaist" reduce="netforce" num="1" data="force"/>
+    <contact name="red_humanoid_butt_contact_force" geom1="red_humanoid_butt" reduce="netforce" num="1" data="force"/>
+    <contact name="red_humanoid_right_thigh_contact_force" geom1="red_humanoid_right_thigh" reduce="netforce" num="1" data="force"/>
+    <contact name="red_humanoid_right_shin_contact_force" geom1="red_humanoid_right_shin" reduce="netforce" num="1" data="force"/>
+    <contact name="red_humanoid_right_foot_contact_force" body1="red_humanoid_right_foot" reduce="netforce" num="1" data="force"/>
+    <contact name="red_humanoid_left_thigh_contact_force" geom1="red_humanoid_left_thigh" reduce="netforce" num="1" data="force"/>
+    <contact name="red_humanoid_left_shin_contact_force" geom1="red_humanoid_left_shin" reduce="netforce" num="1" data="force"/>
+    <contact name="red_humanoid_left_foot_contact_force" body1="red_humanoid_left_foot" reduce="netforce" num="1" data="force"/>
+    <contact name="red_humanoid_right_uarm_contact_force" geom1="red_humanoid_right_uarm" reduce="netforce" num="1" data="force"/>
+    <contact name="red_humanoid_right_larm_contact_force" geom1="red_humanoid_right_larm" reduce="netforce" num="1" data="force"/>
+    <contact name="red_humanoid_right_hand_contact_force" geom1="red_humanoid_right_hand" reduce="netforce" num="1" data="force"/>
+    <contact name="red_humanoid_left_uarm_contact_force" geom1="red_humanoid_left_uarm" reduce="netforce" num="1" data="force"/>
+    <contact name="red_humanoid_left_larm_contact_force" geom1="red_humanoid_left_larm" reduce="netforce" num="1" data="force"/>
+    <contact name="red_humanoid_left_hand_contact_force" geom1="red_humanoid_left_hand" reduce="netforce" num="1" data="force"/>
+
+    <rangefinder name="red_humanoid_ray_r0_c0" site="red_humanoid_ray_r0_c0" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c1" site="red_humanoid_ray_r0_c1" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c2" site="red_humanoid_ray_r0_c2" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c3" site="red_humanoid_ray_r0_c3" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c4" site="red_humanoid_ray_r0_c4" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c5" site="red_humanoid_ray_r0_c5" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c6" site="red_humanoid_ray_r0_c6" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c7" site="red_humanoid_ray_r0_c7" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c8" site="red_humanoid_ray_r0_c8" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c9" site="red_humanoid_ray_r0_c9" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c10" site="red_humanoid_ray_r0_c10" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c11" site="red_humanoid_ray_r0_c11" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c12" site="red_humanoid_ray_r0_c12" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c13" site="red_humanoid_ray_r0_c13" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c14" site="red_humanoid_ray_r0_c14" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c15" site="red_humanoid_ray_r0_c15" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c16" site="red_humanoid_ray_r0_c16" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c17" site="red_humanoid_ray_r0_c17" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c18" site="red_humanoid_ray_r0_c18" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c19" site="red_humanoid_ray_r0_c19" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c20" site="red_humanoid_ray_r0_c20" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c21" site="red_humanoid_ray_r0_c21" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c22" site="red_humanoid_ray_r0_c22" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c23" site="red_humanoid_ray_r0_c23" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c24" site="red_humanoid_ray_r0_c24" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c25" site="red_humanoid_ray_r0_c25" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c26" site="red_humanoid_ray_r0_c26" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c27" site="red_humanoid_ray_r0_c27" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c28" site="red_humanoid_ray_r0_c28" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c29" site="red_humanoid_ray_r0_c29" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c30" site="red_humanoid_ray_r0_c30" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r0_c31" site="red_humanoid_ray_r0_c31" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c0" site="red_humanoid_ray_r1_c0" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c1" site="red_humanoid_ray_r1_c1" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c2" site="red_humanoid_ray_r1_c2" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c3" site="red_humanoid_ray_r1_c3" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c4" site="red_humanoid_ray_r1_c4" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c5" site="red_humanoid_ray_r1_c5" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c6" site="red_humanoid_ray_r1_c6" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c7" site="red_humanoid_ray_r1_c7" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c8" site="red_humanoid_ray_r1_c8" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c9" site="red_humanoid_ray_r1_c9" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c10" site="red_humanoid_ray_r1_c10" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c11" site="red_humanoid_ray_r1_c11" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c12" site="red_humanoid_ray_r1_c12" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c13" site="red_humanoid_ray_r1_c13" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c14" site="red_humanoid_ray_r1_c14" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c15" site="red_humanoid_ray_r1_c15" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c16" site="red_humanoid_ray_r1_c16" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c17" site="red_humanoid_ray_r1_c17" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c18" site="red_humanoid_ray_r1_c18" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c19" site="red_humanoid_ray_r1_c19" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c20" site="red_humanoid_ray_r1_c20" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c21" site="red_humanoid_ray_r1_c21" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c22" site="red_humanoid_ray_r1_c22" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c23" site="red_humanoid_ray_r1_c23" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c24" site="red_humanoid_ray_r1_c24" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c25" site="red_humanoid_ray_r1_c25" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c26" site="red_humanoid_ray_r1_c26" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c27" site="red_humanoid_ray_r1_c27" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c28" site="red_humanoid_ray_r1_c28" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c29" site="red_humanoid_ray_r1_c29" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c30" site="red_humanoid_ray_r1_c30" data="dist"/>
+    <rangefinder name="red_humanoid_ray_r1_c31" site="red_humanoid_ray_r1_c31" data="dist"/>
+
+    <!-- Blue humanoid sensors -->
+    <gyro name="blue_humanoid_local_angular_velocity" site="blue_humanoid_imu" noise="0.01" />
+    <accelerometer name="blue_humanoid_accelerometer" site="blue_humanoid_imu" noise="0.01" />
+    <velocimeter name="blue_humanoid_local_linear_velocity" site="blue_humanoid_imu" />
+    <frameangvel name="blue_humanoid_global_angular_velocity" objtype="site" objname="blue_humanoid_imu" />
+    <framelinvel name="blue_humanoid_global_linear_velocity" objtype="body" objname="blue_humanoid" />
+    <framezaxis name="blue_humanoid_world_up_local" objtype="xbody" objname="world" reftype="site" refname="blue_humanoid_imu"/>
+    <framepos name="blue_humanoid_center_relative_position" objtype="site" objname="sumo_arena_center" reftype="site" refname="blue_humanoid_imu"/>
+    <framepos name="blue_humanoid_opponent_relative_position" objtype="site" objname="red_humanoid_imu" reftype="site" refname="blue_humanoid_imu"/>
+    <contact name="blue_humanoid_arena_contact" subtree1="blue_humanoid" geom2="sumo_arena" num="1" data="found"/>
+    <contact name="blue_humanoid_left_foot_floor_contact" body1="blue_humanoid_left_foot" geom2="sumo_arena" reduce="mindist" num="1" data="found"/>
+    <contact name="blue_humanoid_right_foot_floor_contact" body1="blue_humanoid_right_foot" geom2="sumo_arena" reduce="mindist" num="1" data="found"/>
+    <contact name="blue_humanoid_left_hand_opponent_contact" geom1="blue_humanoid_left_hand" subtree2="red_humanoid" num="1" data="found"/>
+    <contact name="blue_humanoid_right_hand_opponent_contact" geom1="blue_humanoid_right_hand" subtree2="red_humanoid" num="1" data="found"/>
+
+    <contact name="blue_humanoid_torso_contact_force" geom1="blue_humanoid_torso" reduce="netforce" num="1" data="force"/>
+    <contact name="blue_humanoid_head_contact_force" geom1="blue_humanoid_head" reduce="netforce" num="1" data="force"/>
+    <contact name="blue_humanoid_uwaist_contact_force" geom1="blue_humanoid_uwaist" reduce="netforce" num="1" data="force"/>
+    <contact name="blue_humanoid_lwaist_contact_force" geom1="blue_humanoid_lwaist" reduce="netforce" num="1" data="force"/>
+    <contact name="blue_humanoid_butt_contact_force" geom1="blue_humanoid_butt" reduce="netforce" num="1" data="force"/>
+    <contact name="blue_humanoid_right_thigh_contact_force" geom1="blue_humanoid_right_thigh" reduce="netforce" num="1" data="force"/>
+    <contact name="blue_humanoid_right_shin_contact_force" geom1="blue_humanoid_right_shin" reduce="netforce" num="1" data="force"/>
+    <contact name="blue_humanoid_right_foot_contact_force" body1="blue_humanoid_right_foot" reduce="netforce" num="1" data="force"/>
+    <contact name="blue_humanoid_left_thigh_contact_force" geom1="blue_humanoid_left_thigh" reduce="netforce" num="1" data="force"/>
+    <contact name="blue_humanoid_left_shin_contact_force" geom1="blue_humanoid_left_shin" reduce="netforce" num="1" data="force"/>
+    <contact name="blue_humanoid_left_foot_contact_force" body1="blue_humanoid_left_foot" reduce="netforce" num="1" data="force"/>
+    <contact name="blue_humanoid_right_uarm_contact_force" geom1="blue_humanoid_right_uarm" reduce="netforce" num="1" data="force"/>
+    <contact name="blue_humanoid_right_larm_contact_force" geom1="blue_humanoid_right_larm" reduce="netforce" num="1" data="force"/>
+    <contact name="blue_humanoid_right_hand_contact_force" geom1="blue_humanoid_right_hand" reduce="netforce" num="1" data="force"/>
+    <contact name="blue_humanoid_left_uarm_contact_force" geom1="blue_humanoid_left_uarm" reduce="netforce" num="1" data="force"/>
+    <contact name="blue_humanoid_left_larm_contact_force" geom1="blue_humanoid_left_larm" reduce="netforce" num="1" data="force"/>
+    <contact name="blue_humanoid_left_hand_contact_force" geom1="blue_humanoid_left_hand" reduce="netforce" num="1" data="force"/>
+
+    <rangefinder name="blue_humanoid_ray_r0_c0" site="blue_humanoid_ray_r0_c0" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c1" site="blue_humanoid_ray_r0_c1" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c2" site="blue_humanoid_ray_r0_c2" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c3" site="blue_humanoid_ray_r0_c3" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c4" site="blue_humanoid_ray_r0_c4" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c5" site="blue_humanoid_ray_r0_c5" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c6" site="blue_humanoid_ray_r0_c6" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c7" site="blue_humanoid_ray_r0_c7" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c8" site="blue_humanoid_ray_r0_c8" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c9" site="blue_humanoid_ray_r0_c9" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c10" site="blue_humanoid_ray_r0_c10" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c11" site="blue_humanoid_ray_r0_c11" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c12" site="blue_humanoid_ray_r0_c12" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c13" site="blue_humanoid_ray_r0_c13" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c14" site="blue_humanoid_ray_r0_c14" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c15" site="blue_humanoid_ray_r0_c15" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c16" site="blue_humanoid_ray_r0_c16" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c17" site="blue_humanoid_ray_r0_c17" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c18" site="blue_humanoid_ray_r0_c18" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c19" site="blue_humanoid_ray_r0_c19" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c20" site="blue_humanoid_ray_r0_c20" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c21" site="blue_humanoid_ray_r0_c21" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c22" site="blue_humanoid_ray_r0_c22" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c23" site="blue_humanoid_ray_r0_c23" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c24" site="blue_humanoid_ray_r0_c24" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c25" site="blue_humanoid_ray_r0_c25" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c26" site="blue_humanoid_ray_r0_c26" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c27" site="blue_humanoid_ray_r0_c27" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c28" site="blue_humanoid_ray_r0_c28" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c29" site="blue_humanoid_ray_r0_c29" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c30" site="blue_humanoid_ray_r0_c30" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r0_c31" site="blue_humanoid_ray_r0_c31" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c0" site="blue_humanoid_ray_r1_c0" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c1" site="blue_humanoid_ray_r1_c1" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c2" site="blue_humanoid_ray_r1_c2" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c3" site="blue_humanoid_ray_r1_c3" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c4" site="blue_humanoid_ray_r1_c4" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c5" site="blue_humanoid_ray_r1_c5" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c6" site="blue_humanoid_ray_r1_c6" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c7" site="blue_humanoid_ray_r1_c7" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c8" site="blue_humanoid_ray_r1_c8" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c9" site="blue_humanoid_ray_r1_c9" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c10" site="blue_humanoid_ray_r1_c10" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c11" site="blue_humanoid_ray_r1_c11" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c12" site="blue_humanoid_ray_r1_c12" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c13" site="blue_humanoid_ray_r1_c13" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c14" site="blue_humanoid_ray_r1_c14" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c15" site="blue_humanoid_ray_r1_c15" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c16" site="blue_humanoid_ray_r1_c16" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c17" site="blue_humanoid_ray_r1_c17" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c18" site="blue_humanoid_ray_r1_c18" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c19" site="blue_humanoid_ray_r1_c19" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c20" site="blue_humanoid_ray_r1_c20" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c21" site="blue_humanoid_ray_r1_c21" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c22" site="blue_humanoid_ray_r1_c22" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c23" site="blue_humanoid_ray_r1_c23" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c24" site="blue_humanoid_ray_r1_c24" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c25" site="blue_humanoid_ray_r1_c25" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c26" site="blue_humanoid_ray_r1_c26" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c27" site="blue_humanoid_ray_r1_c27" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c28" site="blue_humanoid_ray_r1_c28" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c29" site="blue_humanoid_ray_r1_c29" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c30" site="blue_humanoid_ray_r1_c30" data="dist"/>
+    <rangefinder name="blue_humanoid_ray_r1_c31" site="blue_humanoid_ray_r1_c31" data="dist"/>
+  </sensor>
+
+  <contact>
+    <exclude body1="red_humanoid_lwaist" body2="red_humanoid_right_thigh"/>
+    <exclude body1="red_humanoid_lwaist" body2="red_humanoid_left_thigh"/>
+    <exclude body1="blue_humanoid_lwaist" body2="blue_humanoid_right_thigh"/>
+    <exclude body1="blue_humanoid_lwaist" body2="blue_humanoid_left_thigh"/>
+  </contact>
+
+  <tendon>
+    <fixed name="red_humanoid_right_hamstring" limited="true" range="-0.3 2">
+      <joint joint="red_humanoid_right_hip_y" coef=".5"/>
+      <joint joint="red_humanoid_right_knee" coef="-.5"/>
+    </fixed>
+    <fixed name="red_humanoid_left_hamstring" limited="true" range="-0.3 2">
+      <joint joint="red_humanoid_left_hip_y" coef=".5"/>
+      <joint joint="red_humanoid_left_knee" coef="-.5"/>
+    </fixed>
+    <fixed name="blue_humanoid_right_hamstring" limited="true" range="-0.3 2">
+      <joint joint="blue_humanoid_right_hip_y" coef=".5"/>
+      <joint joint="blue_humanoid_right_knee" coef="-.5"/>
+    </fixed>
+    <fixed name="blue_humanoid_left_hamstring" limited="true" range="-0.3 2">
+      <joint joint="blue_humanoid_left_hip_y" coef=".5"/>
+      <joint joint="blue_humanoid_left_knee" coef="-.5"/>
+    </fixed>
+  </tendon>
+
+  <actuator>
+    <motor name="red_humanoid_abdomen_z" gear="40" joint="red_humanoid_abdomen_z"/>
+    <motor name="red_humanoid_abdomen_y" gear="40" joint="red_humanoid_abdomen_y"/>
+    <motor name="red_humanoid_abdomen_x" gear="40" joint="red_humanoid_abdomen_x"/>
+    <motor name="red_humanoid_right_hip_x" gear="40" joint="red_humanoid_right_hip_x"/>
+    <motor name="red_humanoid_right_hip_z" gear="40" joint="red_humanoid_right_hip_z"/>
+    <motor name="red_humanoid_right_hip_y" gear="120" joint="red_humanoid_right_hip_y"/>
+    <motor name="red_humanoid_right_knee" gear="80" joint="red_humanoid_right_knee"/>
+    <motor name="red_humanoid_right_ankle_y" gear="20" joint="red_humanoid_right_ankle_y"/>
+    <motor name="red_humanoid_right_ankle_x" gear="20" joint="red_humanoid_right_ankle_x"/>
+    <motor name="red_humanoid_left_hip_x" gear="40" joint="red_humanoid_left_hip_x"/>
+    <motor name="red_humanoid_left_hip_z" gear="40" joint="red_humanoid_left_hip_z"/>
+    <motor name="red_humanoid_left_hip_y" gear="120" joint="red_humanoid_left_hip_y"/>
+    <motor name="red_humanoid_left_knee" gear="80" joint="red_humanoid_left_knee"/>
+    <motor name="red_humanoid_left_ankle_y" gear="20" joint="red_humanoid_left_ankle_y"/>
+    <motor name="red_humanoid_left_ankle_x" gear="20" joint="red_humanoid_left_ankle_x"/>
+    <motor name="red_humanoid_right_shoulder1" gear="20" joint="red_humanoid_right_shoulder1"/>
+    <motor name="red_humanoid_right_shoulder2" gear="20" joint="red_humanoid_right_shoulder2"/>
+    <motor name="red_humanoid_right_elbow" gear="40" joint="red_humanoid_right_elbow"/>
+    <motor name="red_humanoid_left_shoulder1" gear="20" joint="red_humanoid_left_shoulder1"/>
+    <motor name="red_humanoid_left_shoulder2" gear="20" joint="red_humanoid_left_shoulder2"/>
+    <motor name="red_humanoid_left_elbow" gear="40" joint="red_humanoid_left_elbow"/>
+
+    <motor name="blue_humanoid_abdomen_z" gear="40" joint="blue_humanoid_abdomen_z"/>
+    <motor name="blue_humanoid_abdomen_y" gear="40" joint="blue_humanoid_abdomen_y"/>
+    <motor name="blue_humanoid_abdomen_x" gear="40" joint="blue_humanoid_abdomen_x"/>
+    <motor name="blue_humanoid_right_hip_x" gear="40" joint="blue_humanoid_right_hip_x"/>
+    <motor name="blue_humanoid_right_hip_z" gear="40" joint="blue_humanoid_right_hip_z"/>
+    <motor name="blue_humanoid_right_hip_y" gear="120" joint="blue_humanoid_right_hip_y"/>
+    <motor name="blue_humanoid_right_knee" gear="80" joint="blue_humanoid_right_knee"/>
+    <motor name="blue_humanoid_right_ankle_y" gear="20" joint="blue_humanoid_right_ankle_y"/>
+    <motor name="blue_humanoid_right_ankle_x" gear="20" joint="blue_humanoid_right_ankle_x"/>
+    <motor name="blue_humanoid_left_hip_x" gear="40" joint="blue_humanoid_left_hip_x"/>
+    <motor name="blue_humanoid_left_hip_z" gear="40" joint="blue_humanoid_left_hip_z"/>
+    <motor name="blue_humanoid_left_hip_y" gear="120" joint="blue_humanoid_left_hip_y"/>
+    <motor name="blue_humanoid_left_knee" gear="80" joint="blue_humanoid_left_knee"/>
+    <motor name="blue_humanoid_left_ankle_y" gear="20" joint="blue_humanoid_left_ankle_y"/>
+    <motor name="blue_humanoid_left_ankle_x" gear="20" joint="blue_humanoid_left_ankle_x"/>
+    <motor name="blue_humanoid_right_shoulder1" gear="20" joint="blue_humanoid_right_shoulder1"/>
+    <motor name="blue_humanoid_right_shoulder2" gear="20" joint="blue_humanoid_right_shoulder2"/>
+    <motor name="blue_humanoid_right_elbow" gear="40" joint="blue_humanoid_right_elbow"/>
+    <motor name="blue_humanoid_left_shoulder1" gear="20" joint="blue_humanoid_left_shoulder1"/>
+    <motor name="blue_humanoid_left_shoulder2" gear="20" joint="blue_humanoid_left_shoulder2"/>
+    <motor name="blue_humanoid_left_elbow" gear="40" joint="blue_humanoid_left_elbow"/>
+  </actuator>
+
+  <keyframe>
+    <key name="home"
+      qpos="-1 0 16.282 1 0 0 0
+       0 0 0
+       0 0 0 0 0 0
+       0 0 0 0 0 0
+       0 0 0
+       0 0 0
+       1 0 16.282 0 0 0 1
+       0 0 0
+       0 0 0 0 0 0
+       0 0 0 0 0 0
+       0 0 0
+       0 0 0"
+    />
+  </keyframe>
+</mujoco>

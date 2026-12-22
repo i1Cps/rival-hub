@@ -1,0 +1,31 @@
+[project]
+name = "rival-hub"
+version = "0.1.0"
+description = "Rival Hub is a collection of environments where agents are trained to compete against each other using a custom variation of MAPPO."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "distrax>=0.1.9",
+    "jax[cuda13]>=0.10.2",
+    "mujoco==3.14.0",
+    "mujoco-mjx[warp]==3.14.0",
+    "mujoco-warp==3.14.0",
+    "playground",
+    "wandb>=0.31.2",
+]
+
+[project.scripts]
+train = "rival_hub.train:cli"
+play = "rival_hub.play:cli"
+
+[build-system]
+requires = ["uv_build>=0.12.7,<0.13"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = ""
+module-name = "rival_hub"
+source-exclude = ["rival_hub/models"]
+
+[tool.uv.sources]
+playground = { git = "https://github.com/google-deepmind/mujoco_playground.git", rev = "86bfcd999619ad8d058383feefc1dd16d4cc57a7" }
