@@ -129,7 +129,6 @@ def choose_actions(
     return red_return, blue_return
 
 # NOTE: Could combine these two functions below ?!
-@jax.jit
 def get_values_and_next_values(train_state, critic_observations, next_critic_observations):
     # Join the last observation to calculate the next values array
     last_critic_obs       = next_critic_observations[-1:]
@@ -143,7 +142,6 @@ def get_values_and_next_values(train_state, critic_observations, next_critic_obs
     values      = values[:-1]
     return values, next_values
 
-@jax.jit
 def get_gae(
     transitions,
     values,
@@ -189,7 +187,6 @@ def get_gae(
     return jax.lax.stop_gradient(advantages), jax.lax.stop_gradient(returns)
 
 
-@ jax.jit(static_argnames=["num_minibatches", "num_epochs", "loss_fn"])
 def update(
     actor_train_state  : CustomTrainState,
     critic_train_state : CustomTrainState,
@@ -241,10 +238,10 @@ def update(
         )
         return (actor_train_state, critic_train_state, next_key), losses
 
-    (actor_train_state, critic_train_state, next_key), total_losses = jax.lax.scan(
+    (actor_train_state, critic_train_state, _), total_losses = jax.lax.scan(
         f      = epoch_fn,
         xs     =  None,
         init   = (actor_train_state, critic_train_state, key),
         length = num_epochs
     )
-    return actor_train_state, critic_train_state, total_losses, next_key
+    return actor_train_state, critic_train_state, total_losses

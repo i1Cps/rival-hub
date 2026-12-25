@@ -11,7 +11,7 @@ def default_config() -> config_dict.ConfigDict:
     return config_dict.create(
         iterations    = 15,
         ls_iterations = 40,
-        naconmax      = 100000,
+        naconmax      = 70000,
         njmax         = 200,
         seed          = 0,
     )

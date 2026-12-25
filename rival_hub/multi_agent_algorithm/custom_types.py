@@ -2,6 +2,8 @@ from flax.training.train_state import TrainState
 from flax import struct
 from jax import numpy as jp
 from typing import NamedTuple
+import jax
+from mujoco_playground._src import mjx_env
 
 @struct.dataclass
 class AgentTransition:
@@ -10,7 +12,6 @@ class AgentTransition:
     log_probs         : jp.ndarray
     rewards           : jp.ndarray
 
-# NOTE: wondering if seperating truncations and termination per agent could serve for better learning
 @struct.dataclass
 class MultiAgentTransition:
     agents                   : dict[str, AgentTransition]
@@ -27,13 +28,19 @@ class RunningMeanStd:
     var   : jp.ndarray
     count : jp.ndarray
 
+@struct.dataclass
+class CustomTrainState(TrainState):
+    normaliser_params: dict | RunningMeanStd
+
+@struct.dataclass
+class IterationState:
+    actor_train_state  : CustomTrainState
+    critic_train_state : CustomTrainState
+    env_states         : mjx_env.State
+    key                : jax.Array
 
 class EpisodeTotals(NamedTuple):
     rewards : jp.ndarray
     lengths : jp.ndarray
     metrics : dict
 
-
-@struct.dataclass
-class CustomTrainState(TrainState):
-    normaliser_params: dict | RunningMeanStd

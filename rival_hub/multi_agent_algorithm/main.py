@@ -4,7 +4,7 @@ from functools import partial
 import jax
 import time
 
-from .custom_types import AgentTransition, MultiAgentTransition
+from .custom_types import AgentTransition, IterationState, MultiAgentTransition
 from .logger import TrainingLogger, log_training_time
 from .loss import ppo_loss_fn
 from .network import ActorNetwork, CriticNetwork
@@ -82,6 +82,7 @@ def train(
     )
 
     def step(carry, _, train_state):
+        """Step every parallel environment once"""
         env_states, keys = carry
         next_keys, keys = jax.random.split(keys)
 
@@ -118,67 +119,19 @@ def train(
         )
         return (next_env_states, next_keys), (transition, next_env_states.metrics)
 
-    @jax.jit
     def rollout(env_states, actor_train_state, keys):
         """Generate a rollout of transitions"""
 
         step_fn = partial(step, train_state=actor_train_state)
-        (next_env_states, next_keys), (stacked_transitions, rollout_metrics) = jax.lax.scan(
+        (next_env_states, _), (stacked_transitions, rollout_metrics) = jax.lax.scan(
             f      = step_fn,
             xs     = None,
             init   = (env_states, keys),
             length = rollout_length
         )
+        return stacked_transitions, next_env_states, rollout_metrics
 
-        return stacked_transitions, next_env_states, next_keys, rollout_metrics
-
-
-    master_key, rollout_key, learn_key = jax.random.split(master_key, 3)
-
-    logger = TrainingLogger(num_iterations, num_envs, env_states.metrics, log_metrics)
-
-    jax.block_until_ready((env_states, actor_train_state, critic_train_state))
-
-    for iteration in range(num_iterations):
-        iteration_start = time.perf_counter()
-
-        # Call rollout function which will step the environment and collect trajectories
-        transitions, next_env_states, rollout_key, rollout_metrics = rollout(env_states, actor_train_state, rollout_key)
-
-        # Calculate critic values here, so they act as a baseline for GAE
-        baseline_values, baseline_next_values = get_values_and_next_values(
-            train_state              = critic_train_state,
-            critic_observations      = transitions.critic_observations,
-            next_critic_observations = transitions.next_critic_observations,
-        )
-
-        advantages, returns = get_gae(
-            transitions = transitions,
-            values      = baseline_values,
-            next_values = baseline_next_values,
-            gae_lambda  = gae_lambda,
-            discount    = discount
-        )
-
-        # NOTE: could split advantages and store them in AgentTransition struct instead
-        transitions = transitions.replace(
-            advantages = advantages,
-            returns    = returns,
-        )
-
-        actor_train_state, critic_train_state, losses, learn_key = update(
-            actor_train_state  = actor_train_state,
-            critic_train_state = critic_train_state,
-            num_minibatches    = num_minibatches,
-            transitions        = transitions,
-            num_epochs         = num_epochs,
-            loss_fn            = loss_fn,
-            key                = learn_key
-        )
-
-        env_states = next_env_states
-
-        # Update normaliser
+    def update_normaliser(actor_train_state, critic_train_state, transitions):
         new_red_actor_normaliser_params = update_running_mean_std(
             actor_train_state.normaliser_params["red"],
             transitions.agents["red"].observations
@@ -198,22 +151,97 @@ def train(
                 "blue" : new_blue_actor_normaliser_params
             }
         )
-
         critic_train_state = critic_train_state.replace(
             normaliser_params = new_critic_normaliser_params
         )
+        return actor_train_state, critic_train_state
+
+    @jax.jit
+    def training_iteration(iteration_state: IterationState):
+
+        next_key, learn_key, rollout_key = jax.random.split(iteration_state.key, 3)
+
+        # Call rollout function which will step the environment and collect trajectories
+        transitions, next_env_states, rollout_metrics = rollout(
+            iteration_state.env_states,
+            iteration_state.actor_train_state,
+            rollout_key
+        )
+
+        # Calculate critic values here, so they act as a baseline for GAE
+        baseline_values, baseline_next_values = get_values_and_next_values(
+            train_state              = iteration_state.critic_train_state,
+            critic_observations      = transitions.critic_observations,
+            next_critic_observations = transitions.next_critic_observations,
+        )
+
+        # Calculate advantages and returns
+        advantages, returns = get_gae(
+            transitions = transitions,
+            values      = baseline_values,
+            next_values = baseline_next_values,
+            gae_lambda  = gae_lambda,
+            discount    = discount
+        )
+
+        # NOTE: could split advantages and store them in AgentTransition struct instead
+        transitions = transitions.replace(
+            advantages = advantages,
+            returns    = returns,
+        )
+
+        # Proximal policy optimisation
+        actor_train_state, critic_train_state, _ = update(
+            actor_train_state  = iteration_state.actor_train_state,
+            critic_train_state = iteration_state.critic_train_state,
+            num_minibatches    = num_minibatches,
+            transitions        = transitions,
+            num_epochs         = num_epochs,
+            loss_fn            = loss_fn,
+            key                = learn_key
+        )
+
+        # Update observation normalisers
+        actor_train_state, critic_train_state = update_normaliser(actor_train_state, critic_train_state, transitions)
+
+        next_state = IterationState(
+            env_states         = next_env_states,
+            actor_train_state  = actor_train_state,
+            critic_train_state = critic_train_state,
+            key                = next_key,
+        )
+        return next_state, rollout_metrics, transitions
+
+    iteration_state = IterationState(
+        env_states         = env_states,
+        actor_train_state  = actor_train_state,
+        critic_train_state = critic_train_state,
+        key                = master_key
+    )
+    logger = TrainingLogger(
+        num_iterations,
+        num_envs,
+        env_states.metrics,
+        log_metrics,
+    )
+    jax.block_until_ready(iteration_state)
+
+    # Main loop
+    for iteration in range(1, num_iterations + 1):
+        iteration_start = time.perf_counter()
+
+        iteration_state, metrics, transitions = training_iteration(iteration_state)
 
         logger.log_rollout(
-            iteration       = iteration + 1,
+            iteration       = iteration,
             transitions     = transitions,
-            rollout_metrics = rollout_metrics,
+            rollout_metrics = metrics,
             iteration_start = iteration_start,
-            train_states    = (actor_train_state, critic_train_state),
+            train_states    = (iteration_state.actor_train_state, iteration_state.critic_train_state),
         )
 
         if save_checkpoint is not None:
-            save_checkpoint(iteration + 1, actor_train_state)
+            save_checkpoint(iteration, iteration_state.actor_train_state)
 
     log_training_time(training_start)
-
-    return actor_train_state, critic_train_state
+    return iteration_state.actor_train_state, iteration_state.critic_train_state

@@ -1,4 +1,3 @@
-import jax
 from jax import numpy as jp
 from .custom_types import RunningMeanStd
 
@@ -10,7 +9,6 @@ def init_running_mean_std(obs_shape, eps: float = 1e-4) -> RunningMeanStd:
         count = jp.array(eps, dtype=jp.float32),
     )
 
-@jax.jit
 def update_running_mean_std(
     rms: RunningMeanStd,
     batch: jp.ndarray,
